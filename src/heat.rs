@@ -195,7 +195,11 @@ fn day_calendar(data: &DateData, o: &RenderOpts, out: &mut impl Write) -> io::Re
         .collect();
 
     let widest = blocks.iter().map(|b| b.ec - b.sc + 1).max().unwrap_or(1);
-    let cw = if LABEL_W + widest * 2 <= o.width { 2 } else { 1 };
+    let cw = if LABEL_W + widest * 2 <= o.width {
+        2
+    } else {
+        1
+    };
     let names = weekday_names(ws);
 
     for (i, b) in blocks.iter().enumerate() {
@@ -279,7 +283,11 @@ fn matrix_for(data: &DateData, period: Period) -> Matrix {
             // A week belongs to the year of its Thursday (the ISO rule), so
             // the week of Mon 29 Dec that contains 1 Jan is week 1 of the
             // new year, and column n is week n+1.
-            let to_thursday = Duration::days(if data.week_start == WeekStart::Sun { 4 } else { 3 });
+            let to_thursday = Duration::days(if data.week_start == WeekStart::Sun {
+                4
+            } else {
+                3
+            });
             let mut d = first;
             while d <= last {
                 let thu = d + to_thursday;
@@ -318,7 +326,14 @@ fn matrix_for(data: &DateData, period: Period) -> Matrix {
 
 fn render_matrix(m: &Matrix, o: &RenderOpts, out: &mut impl Write) -> io::Result<usize> {
     let ncols = m.cells[0].len();
-    let max = m.cells.iter().flatten().flatten().copied().max().unwrap_or(0);
+    let max = m
+        .cells
+        .iter()
+        .flatten()
+        .flatten()
+        .copied()
+        .max()
+        .unwrap_or(0);
     let totals: Vec<usize> = m.cells.iter().map(|r| r.iter().flatten().sum()).collect();
     let tw = totals.iter().max().copied().unwrap_or(0).to_string().len();
     // "label │ " ... " │ total"
@@ -375,7 +390,16 @@ mod tests {
     fn render(dates: &[NaiveDate], p: Period, ws: WeekStart, width: usize) -> String {
         let data = DateData::new(dates, 0, ws);
         let mut buf = Vec::new();
-        render_heat(&data, p, &RenderOpts { width, color: false }, &mut buf).unwrap();
+        render_heat(
+            &data,
+            p,
+            &RenderOpts {
+                width,
+                color: false,
+            },
+            &mut buf,
+        )
+        .unwrap();
         String::from_utf8(buf).unwrap()
     }
 
@@ -409,7 +433,11 @@ mod tests {
 
     #[test]
     fn labels_do_not_overlap() {
-        let l = vec![(0, "Jan".to_string()), (2, "Feb".to_string()), (4, "Mar".to_string())];
+        let l = vec![
+            (0, "Jan".to_string()),
+            (2, "Feb".to_string()),
+            (4, "Mar".to_string()),
+        ];
         assert_eq!(place_labels(&l), "Jan Mar");
     }
 
@@ -442,7 +470,12 @@ mod tests {
     #[test]
     fn calendar_cells_outside_the_range_are_blank() {
         // Wed 2026-12-16 .. Fri 2026-12-18: Mon/Tue and Sat/Sun are outside.
-        let text = render(&[d(2026, 12, 16), d(2026, 12, 18)], Period::Day, WeekStart::Mon, 80);
+        let text = render(
+            &[d(2026, 12, 16), d(2026, 12, 18)],
+            Period::Day,
+            WeekStart::Mon,
+            80,
+        );
         let lines: Vec<&str> = text.lines().collect();
         assert_eq!(lines[1], "Mon  │"); // blank cell, trimmed
         assert_eq!(lines[3], "Wed  │ █");
@@ -453,7 +486,12 @@ mod tests {
 
     #[test]
     fn calendar_has_one_block_per_year_with_data() {
-        let text = render(&[d(2024, 3, 1), d(2026, 3, 1)], Period::Day, WeekStart::Mon, 80);
+        let text = render(
+            &[d(2024, 3, 1), d(2026, 3, 1)],
+            Period::Day,
+            WeekStart::Mon,
+            80,
+        );
         let headers: Vec<&str> = text.lines().filter(|l| l.starts_with("20")).collect();
         assert_eq!(headers.len(), 2);
         assert!(headers[0].starts_with("2024"));
@@ -492,7 +530,11 @@ mod tests {
         assert!(lines[2].ends_with("│ 2"), "{}", lines[2]);
         let cells = |line: &str| -> Vec<String> {
             let chars: Vec<char> = line.chars().skip(7).collect(); // after "2026 │ "
-            chars.chunks(4).take(12).map(|c| c.iter().collect()).collect()
+            chars
+                .chunks(4)
+                .take(12)
+                .map(|c| c.iter().collect())
+                .collect()
         };
         let row = cells(lines[2]);
         assert_eq!(row[0], "  · ");
@@ -503,7 +545,12 @@ mod tests {
 
     #[test]
     fn month_grid_leaves_months_before_the_first_date_blank() {
-        let text = render(&[d(2025, 3, 10), d(2025, 3, 11)], Period::Month, WeekStart::Mon, 80);
+        let text = render(
+            &[d(2025, 3, 10), d(2025, 3, 11)],
+            Period::Month,
+            WeekStart::Mon,
+            80,
+        );
         let row = text.lines().nth(1).unwrap();
         let chars: Vec<char> = row.chars().skip(7).collect();
         let cell = |i: usize| chars[i * 4..i * 4 + 4].iter().collect::<String>();
@@ -556,7 +603,13 @@ mod tests {
     #[test]
     fn week_numbers_match_the_iso_calendar() {
         // The grid's column must equal chrono's ISO week for Monday weeks.
-        for (y, m, day) in [(2026, 1, 1), (2026, 12, 31), (2027, 1, 3), (2020, 12, 31), (2021, 1, 3)] {
+        for (y, m, day) in [
+            (2026, 1, 1),
+            (2026, 12, 31),
+            (2027, 1, 3),
+            (2020, 12, 31),
+            (2021, 1, 3),
+        ] {
             let date = d(y, m, day);
             let start = date - Duration::days(days_since_week_start(date, WeekStart::Mon));
             let thu = start + Duration::days(3);
@@ -584,7 +637,10 @@ mod tests {
     fn color_output_uses_background_colors() {
         let data = DateData::new(&[d(2026, 12, 14), d(2026, 12, 14)], 0, WeekStart::Mon);
         let mut buf = Vec::new();
-        let o = RenderOpts { width: 80, color: true };
+        let o = RenderOpts {
+            width: 80,
+            color: true,
+        };
         render_heat(&data, Period::Day, &o, &mut buf).unwrap();
         let text = String::from_utf8(buf).unwrap();
         assert!(text.contains("\x1b[48;5;41m"), "{text:?}");

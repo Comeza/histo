@@ -91,11 +91,7 @@ fn similarity(a: &[char], b: &[char], threshold: f64) -> Option<f64> {
 }
 
 fn merge_fuzzy(mut groups: Vec<Cluster>, threshold: f64) -> Vec<Cluster> {
-    groups.sort_by(|a, b| {
-        b.count
-            .cmp(&a.count)
-            .then(a.first_seen.cmp(&b.first_seen))
-    });
+    groups.sort_by(|a, b| b.count.cmp(&a.count).then(a.first_seen.cmp(&b.first_seen)));
     let mut out: Vec<Cluster> = Vec::new();
     for g in groups {
         let mut best: Option<(usize, f64)> = None;

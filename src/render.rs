@@ -240,7 +240,15 @@ mod tests {
             footer: None,
         };
         let mut buf = Vec::new();
-        render(&h, &RenderOpts { width: 60, color: false }, &mut buf).unwrap();
+        render(
+            &h,
+            &RenderOpts {
+                width: 60,
+                color: false,
+            },
+            &mut buf,
+        )
+        .unwrap();
         let text = String::from_utf8(buf).unwrap();
         let widths: Vec<usize> = text.lines().take(3).map(|l| l.width()).collect();
         assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}\n{text}");

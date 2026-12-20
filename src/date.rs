@@ -98,7 +98,9 @@ impl DateParser {
     }
 
     pub fn parse(&self, raw: &str) -> Option<NaiveDate> {
-        let s = raw.trim().trim_matches(|c| matches!(c, '[' | ']' | '"' | '\''));
+        let s = raw
+            .trim()
+            .trim_matches(|c| matches!(c, '[' | ']' | '"' | '\''));
         if s.is_empty() {
             return None;
         }
@@ -158,16 +160,27 @@ fn parse_epoch(s: &str) -> Option<NaiveDate> {
 // Auto-detection strategies, in the order they are numbered:
 // 0 RFC 3339, 1 RFC 2822, then OFFSET_FORMATS, DATETIME_FORMATS,
 // DATE_FORMATS, and finally "YYYY-MM".
-const STRATEGIES: usize = 2 + OFFSET_FORMATS.len() + DATETIME_FORMATS.len() + DATE_FORMATS.len() + 1;
+const STRATEGIES: usize =
+    2 + OFFSET_FORMATS.len() + DATETIME_FORMATS.len() + DATE_FORMATS.len() + 1;
 
 fn try_strategy(i: usize, s: &str) -> Option<NaiveDate> {
     let i = match i {
-        0 => return DateTime::parse_from_rfc3339(s).ok().map(|d| d.naive_local().date()),
-        1 => return DateTime::parse_from_rfc2822(s).ok().map(|d| d.naive_local().date()),
+        0 => {
+            return DateTime::parse_from_rfc3339(s)
+                .ok()
+                .map(|d| d.naive_local().date())
+        }
+        1 => {
+            return DateTime::parse_from_rfc2822(s)
+                .ok()
+                .map(|d| d.naive_local().date())
+        }
         _ => i - 2,
     };
     if let Some(f) = OFFSET_FORMATS.get(i) {
-        return DateTime::parse_from_str(s, f).ok().map(|d| d.naive_local().date());
+        return DateTime::parse_from_str(s, f)
+            .ok()
+            .map(|d| d.naive_local().date());
     }
     let i = i - OFFSET_FORMATS.len();
     if let Some(f) = DATETIME_FORMATS.get(i) {
@@ -395,7 +408,17 @@ mod tests {
         let day = Some(d(2026, 12, 20));
         assert_eq!(
             got,
-            vec![day, day, day, day, day, Some(d(2026, 12, 1)), day, None, day]
+            vec![
+                day,
+                day,
+                day,
+                day,
+                day,
+                Some(d(2026, 12, 1)),
+                day,
+                None,
+                day
+            ]
         );
     }
 
@@ -404,7 +427,9 @@ mod tests {
         let p = DateParser::new(None, false);
         let items = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(
-            parse_strict(&items(&["2026-01-01", "2026-01-02"]), &p).unwrap().len(),
+            parse_strict(&items(&["2026-01-01", "2026-01-02"]), &p)
+                .unwrap()
+                .len(),
             2
         );
         assert!(parse_strict(&items(&["2026-01-01", "oops"]), &p).is_none());
@@ -444,7 +469,15 @@ mod tests {
 
     #[test]
     fn rejects_non_dates() {
-        for s in ["", "hello", "12345", "1.5", "1.2.3", "2026-13-01", "2026-02-30"] {
+        for s in [
+            "",
+            "hello",
+            "12345",
+            "1.5",
+            "1.2.3",
+            "2026-13-01",
+            "2026-02-30",
+        ] {
             assert_eq!(auto(s), None, "{s}");
         }
     }
@@ -481,10 +514,19 @@ mod tests {
     fn period_starts() {
         let sun = d(2026, 12, 20);
         assert_eq!(sun.weekday(), chrono::Weekday::Sun);
-        assert_eq!(period_start(sun, Period::Week, WeekStart::Mon), d(2026, 12, 14));
+        assert_eq!(
+            period_start(sun, Period::Week, WeekStart::Mon),
+            d(2026, 12, 14)
+        );
         assert_eq!(period_start(sun, Period::Week, WeekStart::Sun), sun);
-        assert_eq!(period_start(sun, Period::Month, WeekStart::Mon), d(2026, 12, 1));
-        assert_eq!(period_start(sun, Period::Year, WeekStart::Mon), d(2026, 1, 1));
+        assert_eq!(
+            period_start(sun, Period::Month, WeekStart::Mon),
+            d(2026, 12, 1)
+        );
+        assert_eq!(
+            period_start(sun, Period::Year, WeekStart::Mon),
+            d(2026, 1, 1)
+        );
         assert_eq!(period_start(sun, Period::Day, WeekStart::Mon), sun);
     }
 
@@ -511,10 +553,17 @@ mod tests {
 
     #[test]
     fn bars_include_empty_periods() {
-        let data = DateData::new(&[d(2026, 1, 1), d(2026, 1, 3), d(2026, 1, 3)], 0, WeekStart::Mon);
+        let data = DateData::new(
+            &[d(2026, 1, 1), d(2026, 1, 3), d(2026, 1, 3)],
+            0,
+            WeekStart::Mon,
+        );
         let h = data.to_histogram(Period::Day).unwrap();
         let rows: Vec<_> = h.bars.iter().map(|b| (b.label.as_str(), b.count)).collect();
-        assert_eq!(rows, vec![("2026-01-01", 1), ("2026-01-02", 0), ("2026-01-03", 2)]);
+        assert_eq!(
+            rows,
+            vec![("2026-01-01", 1), ("2026-01-02", 0), ("2026-01-03", 2)]
+        );
 
         let data = DateData::new(&[d(2025, 11, 30), d(2026, 2, 1)], 0, WeekStart::Mon);
         let h = data.to_histogram(Period::Month).unwrap();
@@ -539,7 +588,11 @@ mod tests {
 
     #[test]
     fn summary_names_the_busiest_period() {
-        let data = DateData::new(&[d(2026, 1, 1), d(2026, 2, 1), d(2026, 2, 9)], 0, WeekStart::Mon);
+        let data = DateData::new(
+            &[d(2026, 1, 1), d(2026, 2, 1), d(2026, 2, 9)],
+            0,
+            WeekStart::Mon,
+        );
         assert_eq!(
             data.summary_line(Period::Month),
             "3 dates from 2026-01-01 to 2026-02-09, busiest month: 2026-02 (2)"
